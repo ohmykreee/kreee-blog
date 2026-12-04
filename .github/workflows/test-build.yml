@@ -8,7 +8,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      HUGO_VERSION: 0.165.0
+      HUGO_VERSION: 0.171.0
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v3

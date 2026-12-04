@@ -14,7 +14,7 @@ jobs:
       contents: read
       deployments: write
     env:
-      HUGO_VERSION: 0.165.0
+      HUGO_VERSION: 0.171.0
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v3
@@ -29,7 +29,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '16'
+          node-version: '26'
           
       - name: Build
         run: hugo --ignoreCache --minify
