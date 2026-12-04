@@ -1,19 +1,67 @@
-<!-- require APlayer -->
-<link rel="stylesheet" href="https://unpkg.com/aplayer/dist/APlayer.min.css">
-<script src="https://unpkg.com/aplayer/dist/APlayer.min.js"></script>
-<!-- require MetingJS -->
-<script src="https://unpkg.com/meting/dist/Meting.min.js"></script>
+{{- /*
+  APlayer + MetingJS v2 播放器短代码
 
-<style>
-  .dark .aplayer {
-    background: #44403c;
-  }
-  .dark .aplayer .aplayer-lrc:before {
-    background: linear-gradient(180deg, #44403c 0, hsla(0, 0%, 100%, 0));
-  }
-  .dark .aplayer .aplayer-lrc:after {
-    background: linear-gradient(180deg,hsla(0,0%,100%,0) 0,#44403c);
-  }
-</style>
+  用法示例：
+    {{< aplayer server="netease" type="playlist" id="769332917" >}}
+    {{< aplayer server="netease" type="song" id="1853203668" theme="#1d1f38" >}}
+    {{< aplayer name="rainymood" artist="rainymood" url="https://rainymood.com/audio1110/0.m4a" cover="https://rainymood.com/i/badge.jpg" >}}
 
-<meting-js server="{{ .Get "server" }}" type="{{ .Get "type" }}" id="{{ .Get "id" }}" theme="#1d1f38"></meting-js>
+  注意：
+    MetingJS 内置的默认 API（https://api.i-meto.com/meting/api）已停止服务，
+    url/pic/lrc 等子请求会返回 404，因此必须显式指定可用的 Meting API。
+    默认接口就在下面的 $api 变量中修改，单条短代码也可用 api="..." 单独覆盖。
+
+    API 地址支持占位符：:server :type :id :auth :r
+    如需长期稳定，建议自建 Meting API：https://github.com/metowolf/Meting
+*/ -}}
+
+{{- /* 默认 Meting API 地址：换服务商改这里即可 */ -}}
+{{- $api := "https://api.injahow.cn/meting/?server=:server&type=:type&id=:id" -}}
+{{- with .Get "api" -}}{{- $api = . -}}{{- end -}}
+
+{{- if not (.Page.Scratch.Get "aplayer_loaded") -}}
+  {{- .Page.Scratch.Set "aplayer_loaded" true -}}
+  <!-- require APlayer -->
+  <link rel="stylesheet" href="https://unpkg.com/aplayer@1.10.1/dist/APlayer.min.css">
+  <script src="https://unpkg.com/aplayer@1.10.1/dist/APlayer.min.js"></script>
+  <!-- require MetingJS v2 -->
+  <script src="https://unpkg.com/meting@2.0.2/dist/Meting.min.js"></script>
+
+  <style>
+    .dark .aplayer {
+      background: #44403c;
+    }
+    .dark .aplayer .aplayer-lrc:before {
+      background: linear-gradient(180deg, #44403c 0, hsla(0, 0%, 100%, 0));
+    }
+    .dark .aplayer .aplayer-lrc:after {
+      background: linear-gradient(180deg, hsla(0, 0%, 100%, 0) 0, #44403c);
+    }
+    .dark .aplayer .aplayer-list ol li,
+    .dark .aplayer .aplayer-info {
+      border-color: #57534e;
+    }
+  </style>
+{{- end -}}
+
+{{- /* MetingJS 会读取的这些属性直接透传；api 单独处理 */ -}}
+{{- $metaKeys := slice "server" "type" "id" "auto" "name" "title" "artist" "author" "url" "cover" "pic" "lyric" "lrc" "auth" -}}
+{{- /* 其余属性会作为 APlayer 的配置项；带连字符的写法由 MetingJS 转成驼峰 */ -}}
+{{- $playerKeys := slice "fixed" "mini" "autoplay" "loop" "order" "preload" "volume" "mutex" "list-folded" "list-max-height" "storage-name" -}}
+
+{{- $attrs := slice -}}
+{{- range $key := $metaKeys -}}
+  {{- with $.Get $key -}}{{- $attrs = $attrs | append (printf `%s="%s"` $key (string . | htmlEscape)) -}}{{- end -}}
+{{- end -}}
+{{- $theme := .Get "theme" | default "#1d1f38" -}}
+{{- $attrs = $attrs | append (printf `theme="%s"` ($theme | htmlEscape)) -}}
+{{- range $key := $playerKeys -}}
+  {{- with $.Get $key -}}{{- $attrs = $attrs | append (printf `%s="%s"` $key (string . | htmlEscape)) -}}{{- end -}}
+{{- end -}}
+{{- $attrs = $attrs | append (printf `api="%s"` ($api | htmlEscape)) -}}
+
+{{- if and (not (.Get "url")) (or (not (.Get "server")) (not (.Get "type")) (not (.Get "id"))) -}}
+  {{- warnf "shortcode aplayer: server/type/id 均为必填（或改用 url/name 播放自托管音频），当前页面：%s" .Page.RelPermalink -}}
+{{- end -}}
+
+<meting-js {{ delimit $attrs " " | safeHTMLAttr }}></meting-js>
